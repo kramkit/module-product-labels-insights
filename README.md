@@ -7,16 +7,16 @@ Product Labels Insights is an optional Magento Open Source companion for KramKit
 Install this prerelease on a disposable Magento store for compatibility and merchant acceptance.
 
 ```sh
-composer require kramkit/module-product-labels:1.0.0-rc.7 kramkit/module-product-labels-insights:1.0.0-rc.7
+composer require kramkit/module-product-labels:1.0.0-rc.8 kramkit/module-product-labels-insights:1.0.0-rc.8
 ```
 
 ## Install and enable
 
-Install Product Labels `1.0.0` first. Insights `1.0.0` requires a stable core in the 1.x series. For an upgrade from a prerelease, update both Composer path repositories to the new version and require both packages in the same transaction. Extract this companion archive into `packages/product-labels-insights` under the Magento root and register the local Composer path as shown below.
+Install or upgrade the matching Product Labels candidate with Insights in one Composer transaction. Extract this companion archive into `packages/product-labels-insights` under the Magento root and register the local Composer path as shown below.
 
 ```sh
-composer config --json repositories.kramkit-labels-insights '{"type":"path","url":"packages/product-labels-insights","options":{"symlink":false,"versions":{"kramkit/module-product-labels-insights":"1.0.0"}}}'
-composer require kramkit/module-product-labels:1.0.0-rc.7 kramkit/module-product-labels-insights:1.0.0-rc.7
+composer config --json repositories.kramkit-labels-insights '{"type":"path","url":"packages/product-labels-insights","options":{"symlink":false,"versions":{"kramkit/module-product-labels-insights":"1.0.0-rc.8"}}}'
+composer require kramkit/module-product-labels:1.0.0-rc.8 kramkit/module-product-labels-insights:1.0.0-rc.8
 bin/magento module:enable KramKit_ProductLabelsInsights
 bin/magento setup:upgrade
 ```

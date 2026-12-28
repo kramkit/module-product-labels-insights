@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.8 · 2026-12-28
+
+- Align Composer and local archive installation instructions with the matching Product Labels and Product Labels Insights 1.0.0-rc.8 prereleases. Magento behavior and the schema are unchanged.
+
 ## 1.0.0-rc.7
 
 - Require Product Labels 1.0.0-rc.7 or a compatible 1.x release. Install and upgrade the two modules together.
