@@ -7,7 +7,7 @@
     "require": {
         "php": "^8.2",
         "ext-json": "*",
-        "kramkit/module-product-labels": "^1.0.0-rc.7",
+        "kramkit/module-product-labels": "^1.0.0-rc.8",
         "magento/framework": "^103.0.7",
         "magento/module-catalog": "^104.0",
         "magento/module-checkout": "^100.4",
