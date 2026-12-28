@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_product_label_metrics" resource="default" engine="innodb" comment="Product Label Insights Deduplicated Counts">
+        <column xsi:type="varchar" name="entry_key" nullable="false" length="64" comment="Purpose-Scoped Deduplication Digest"/>
+        <column xsi:type="date" name="first_day" nullable="false" comment="UTC Day of First Recorded Opportunity"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="varchar" name="surface" nullable="false" length="16" comment="Placement Surface"/>
+        <column xsi:type="varchar" name="family" nullable="false" length="48" comment="Product Label Family"/>
+        <column xsi:type="varchar" name="study" nullable="false" length="64" comment="Study Definition Digest or Empty"/>
+        <column xsi:type="varchar" name="arm" nullable="false" length="12" comment="Study Arm or Observational"/>
+        <column xsi:type="smallint" name="eligible" unsigned="true" nullable="false" default="0" comment="Confirmed Viewport Opportunity"/>
+        <column xsi:type="smallint" name="impression" unsigned="true" nullable="false" default="0" comment="Visible Label"/>
+        <column xsi:type="smallint" name="open" unsigned="true" nullable="false" default="0" comment="Product Link Activation"/>
+        <column xsi:type="smallint" name="cart" unsigned="true" nullable="false" default="0" comment="Native Cart Addition Succeeded"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="entry_key"/>
+        </constraint>
+        <index referenceId="KRAMKIT_PRODUCT_LABEL_METRICS_FIRST_DAY" indexType="btree">
+            <column name="first_day"/>
+        </index>
+        <index referenceId="KRAMKIT_PRODUCT_LABEL_METRICS_STORE_STUDY_DAY" indexType="btree">
+            <column name="store_id"/>
+            <column name="study"/>
+            <column name="first_day"/>
+        </index>
+    </table>
+</schema>

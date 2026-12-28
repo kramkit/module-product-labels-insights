@@ -1,0 +1,9 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<span hidden
+      data-kramkit-label-insights="<?= $escaper->escapeUrl($block->getUrl('productlabelsinsights/measurement/collect', ['_nosid' => true])) ?>"
+      data-kramkit-label-cart="<?= $escaper->escapeUrl($block->getUrl('checkout/cart/add', ['_nosid' => true])) ?>">
+</span>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_ProductLabelsInsights::js/insights.js')) ?>"></script>

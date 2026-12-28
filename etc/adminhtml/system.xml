@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_productlabels">
+            <group id="insights" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Label Insights</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Consented Measurement</label>
+                    <comment>Requires an explicit storefront consent integration. Refresh full-page caches after changing this setting.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="study" translate="label comment" type="textarea" sortOrder="20" showInDefault="0" showInWebsite="0" showInStore="1">
+                    <label>Holdout Study Schedule JSON</label>
+                    <comment>Optional. Enter the store view ID and up to 12 scheduled studies. Studies on the same product cannot overlap. See the module README for the JSON format.</comment>
+                    <backend_model>KramKit\ProductLabelsInsights\Model\StudyScheduleValue</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

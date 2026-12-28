@@ -1,0 +1,176 @@
+<?php
+/** @var \KramKit\ProductLabelsInsights\Block\Adminhtml\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+use KramKit\ProductLabelsInsights\Model\StudyResult;
+
+$esc = $escaper->escapeHtml(...);
+$stores = $block->stores();
+$store = $block->selected($stores);
+$statuses = [
+    'scheduled' => __('Scheduled'), 'running' => __('Running'), 'complete' => __('Complete'),
+    'data_expired' => __('Earlier observations expired'), 'insufficient_sample' => __('Sample too small'),
+    'allocation_guardrail_failed' => __('Uneven group allocation'),
+    'visibility_guardrail_failed' => __('Label visibility below target'),
+];
+?>
+<div class="kl-insights">
+    <form method="get" class="kl-row" action="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+        <label for="insights-store"><strong><?= $esc(__('Store view')) ?></strong></label>
+        <select id="insights-store" class="admin__control-select" name="store" required>
+            <option value=""><?= $esc(__('Choose a store view')) ?></option>
+            <?php foreach ($stores as $id => $name): ?>
+                <option value="<?= (int)$id ?>"<?= $id === $store ? ' selected' : '' ?>><?= $esc($name) ?></option>
+            <?php endforeach ?>
+        </select>
+        <button type="submit" class="action-default"><?= $esc(__('View insights')) ?></button>
+        <?php if ($store): ?>
+            <span class="kl-status"><?= $esc($block->enabled($store) ? __('Measurement enabled') : __('Measurement disabled')) ?></span>
+        <?php endif ?>
+    </form>
+    <?php if (!$store): ?>
+        <section>
+            <h2><?= $esc(__('Explore labels and plan a study')) ?></h2>
+            <p><?= $esc($stores ? __('Choose a store view to see local activity and compare groups in a controlled study.')
+                : __('Your role does not have access to any store views.')) ?></p>
+        </section>
+    <?php else:
+        $schedule = $block->schedule($store);
+        $revision = $block->revision($store);
+        $manage = $block->canManage() && $revision !== null;
+        $observed = $block->observed($store);
+        $counts = ['impression' => __('Impressions'), 'open' => __('Product opens'), 'cart' => __('Cart additions')];
+        $post = $escaper->escapeUrl($block->getUrl('*/*/save'));
+        ?>
+        <section>
+            <h2><?= $esc(__('Observed activity · Last 14 UTC days')) ?></h2>
+            <?php if ($observed): ?>
+                <dl class="kl-counts">
+                    <?php foreach ($counts as $key => $caption): ?>
+                        <div><dt><?= $esc($caption) ?></dt><dd><?= (int)array_sum(array_column($observed, $key)) ?></dd></div>
+                    <?php endforeach ?>
+                </dl>
+                <div class="kl-scroll">
+                    <table class="data-grid">
+                        <thead><tr>
+                            <th scope="col"><?= $esc(__('Label family')) ?></th>
+                            <th scope="col"><?= $esc(__('Placement')) ?></th>
+                            <?php foreach ($counts as $caption): ?><th scope="col"><?= $esc($caption) ?></th><?php endforeach ?>
+                        </tr></thead>
+                        <tbody>
+                        <?php foreach ($observed as $row): ?>
+                            <tr>
+                                <td><?= $esc($row['family']) ?></td><td><?= $esc($row['surface']) ?></td>
+                                <?php foreach ($counts as $key => $caption): ?><td><?= (int)$row[$key] ?></td><?php endforeach ?>
+                            </tr>
+                        <?php endforeach ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <p><?= $esc(__('No reportable activity yet. Check the consent integration and label placements.')) ?></p>
+            <?php endif ?>
+            <p class="kl-note"><?= $esc(__('Totals cover visible rows only. Rows with fewer than five impressions are hidden. These events describe associations. They cannot establish the effect of a label on sales.')) ?></p>
+            <details>
+                <summary><?= $esc(__('Who is included?')) ?></summary>
+                <p><?= $esc(__('Only explicitly consented visits on supported placements contribute. Counts can include repeat visits. Events outside the study scope do not enter its comparison. Local data expires after 45 days.')) ?></p>
+            </details>
+        </section>
+        <section>
+            <h2><?= $esc(__('Holdout studies')) ?></h2>
+            <p><?= $esc(__('The control group sees the product without the selected label. The treatment group sees the label. Compare confirmed cart additions per eligible opportunity after the study ends.')) ?></p>
+            <?php if ($schedule === null || $revision === null): ?>
+                <p class="message message-warning"><?= $esc(__('The schedule is invalid, inherited or externally managed. Review the store configuration before editing studies.')) ?></p>
+            <?php endif ?>
+            <?php if ($schedule && !$schedule->list()): ?>
+                <p><?= $esc(__('No studies are scheduled for this store view.')) ?></p>
+            <?php endif ?>
+            <?php foreach ($schedule?->list() ?? [] as $study):
+                $result = $block->result($store, $study);
+                $interval = StudyResult::interval($result);
+                ?>
+                <article>
+                    <h3><?= $esc($study->id) ?> · <?= $esc($study->family) ?></h3>
+                    <p><span class="kl-status"><?= $esc($statuses[$result['status']]) ?></span>
+                        <?= $esc(gmdate('Y-m-d H:i', $study->start)) ?> – <?= $esc(gmdate('Y-m-d H:i', $study->end)) ?> UTC</p>
+                    <p><?= $esc(__('Product IDs %1', implode(', ', $study->products))) ?></p>
+                    <p><?= $esc(__('Target of %1 eligible opportunities per group with at least %2% treatment visibility.',
+                        $study->minimumPerArm, round($study->minimumVisibility * 100, 1))) ?></p>
+                    <?php if ($result['control']['eligible'] === null): ?>
+                        <p><?= $esc(__('Counts appear once both groups have five eligible observations.')) ?></p>
+                    <?php else: ?>
+                        <div class="kl-fields">
+                            <?php foreach (['control' => __('Control'), 'treatment' => __('Treatment')] as $arm => $name):
+                                $sample = $result[$arm];
+                                ?>
+                                <div>
+                                    <strong><?= $esc($name) ?></strong>
+                                    <progress aria-label="<?= $escaper->escapeHtmlAttr($name) ?>" max="<?= (int)$study->minimumPerArm ?>"
+                                              value="<?= min($study->minimumPerArm, $sample['eligible']) ?>"></progress>
+                                    <p><?= $esc(__('%1 eligible · %2 cart additions', $sample['eligible'], $sample['cart'])) ?></p>
+                                </div>
+                            <?php endforeach ?>
+                        </div>
+                        <p><?= $esc(__('Treatment visibility reached %1%.', round($result['treatment_visibility'] * 100, 1))) ?></p>
+                    <?php endif ?>
+                    <?php if ($interval): ?>
+                        <p><strong><?= $esc(__('Cart rate difference of %1 percentage points', round($result['cart_rate_difference'] * 100, 2))) ?></strong></p>
+                        <p><?= $esc(__('Approximate 95% interval from %1 to %2 percentage points.', round($interval[0] * 100, 2), round($interval[1] * 100, 2))) ?></p>
+                        <p class="kl-note"><?= $esc(__('This estimate assumes independent observations. Repeat visits can make the interval too narrow.')) ?></p>
+                    <?php else: ?>
+                        <p class="kl-note"><?= $esc(__('Results require a completed study with sufficient data, balanced groups and enough label visibility.')) ?></p>
+                    <?php endif ?>
+                    <?php if ($manage && $study->start > time()): ?>
+                        <form method="post" action="<?= /* @noEscape */ $post ?>">
+                            <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                            <input type="hidden" name="store" value="<?= (int)$store ?>">
+                            <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($revision) ?>">
+                            <input type="hidden" name="remove" value="<?= $escaper->escapeHtmlAttr($study->id) ?>">
+                            <button type="submit" class="action-default"><?= $esc(__('Remove scheduled study')) ?></button>
+                        </form>
+                    <?php endif ?>
+                </article>
+            <?php endforeach ?>
+        </section>
+        <?php if ($schedule && $manage): ?>
+            <section>
+                <h2><?= $esc(__('Create a holdout study')) ?></h2>
+                <p><?= $esc(__('Choose a family that can appear beside the product name. Check each product in the storefront preview and verify consent before the start.')) ?></p>
+                <form method="post" action="<?= /* @noEscape */ $post ?>">
+                    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                    <input type="hidden" name="store" value="<?= (int)$store ?>">
+                    <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($revision) ?>">
+                    <div class="kl-fields">
+                        <div>
+                            <label for="study-id"><?= $esc(__('Study ID')) ?></label>
+                            <input class="admin__control-text" id="study-id" name="study[id]" required pattern="[a-z][a-z0-9_\-]{0,47}" placeholder="spring-edit">
+                            <small><?= $esc(__('Start with a lowercase letter. Use lowercase letters, numbers, hyphens and underscores.')) ?></small>
+                        </div>
+                        <div>
+                            <label for="study-family"><?= $esc(__('Label family')) ?></label>
+                            <input class="admin__control-text" id="study-family" name="study[family]" required pattern="[a-z][a-z0-9_\-]{0,47}">
+                            <small><?= $esc(__('Enter the family code from your campaign.')) ?></small>
+                        </div>
+                        <div>
+                            <label for="study-products"><?= $esc(__('Product IDs')) ?></label>
+                            <input class="admin__control-text" id="study-products" name="study[products]" required placeholder="12, 34, 56">
+                            <small><?= $esc(__('Use up to 100 comma-separated IDs from Catalog → Products.')) ?></small>
+                        </div>
+                    </div>
+                    <h3><?= $esc(__('Schedule and sample size')) ?></h3>
+                    <p><?= $esc(__('Choose 1–28 days in UTC. A product can be in only one study at a time. The schedule locks when the study starts.')) ?></p>
+                    <div class="kl-fields">
+                        <div><label for="study-start"><?= $esc(__('Start (UTC)')) ?></label>
+                            <input class="admin__control-text" type="datetime-local" id="study-start" name="study[start]" required></div>
+                        <div><label for="study-end"><?= $esc(__('End (UTC)')) ?></label>
+                            <input class="admin__control-text" type="datetime-local" id="study-end" name="study[end]" required></div>
+                        <div><label for="study-min"><?= $esc(__('Minimum eligible per group')) ?></label>
+                            <input class="admin__control-text" type="number" min="100" max="1000000" id="study-min" name="study[minimum_per_arm]" value="100" required></div>
+                        <div><label for="study-visibility"><?= $esc(__('Minimum treatment visibility (%)')) ?></label>
+                            <input class="admin__control-text" type="number" min="50" max="100" step="0.1" id="study-visibility" name="study[visibility]" value="80" required></div>
+                    </div>
+                    <button class="action-primary" type="submit"><?= $esc(__('Schedule study')) ?></button>
+                </form>
+            </section>
+        <?php endif ?>
+    <?php endif ?>
+</div>

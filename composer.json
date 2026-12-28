@@ -1,0 +1,34 @@
+{
+    "name": "kramkit/module-product-labels-insights",
+    "description": "Consent-aware local measurement and holdouts for Magento Product Labels",
+    "type": "magento2-module",
+    "license": "MIT",
+    "homepage": "https://kramkit.com/",
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "kramkit/module-product-labels": "^1.0.0-rc.7",
+        "magento/framework": "^103.0.7",
+        "magento/module-catalog": "^104.0",
+        "magento/module-checkout": "^100.4",
+        "magento/module-config": "^101.1",
+        "magento/module-cron": "^100.4",
+        "magento/module-store": "^101.1",
+        "symfony/console": "^6.4 || ^7.0 || ^8.0",
+        "magento/module-backend": "^102.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "KramKit\\ProductLabelsInsights\\": ""
+        },
+        "exclude-from-classmap": [
+            "/Test/"
+        ]
+    },
+    "extra": {
+        "kramkit-parent": "kramkit/module-product-labels"
+    }
+}

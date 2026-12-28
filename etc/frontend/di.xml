@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="KramKit\ProductLabels\Model\Storefront\Batch">
+        <plugin name="kramkit_product_labels_insights" type="KramKit\ProductLabelsInsights\Plugin\BatchMetadata"/>
+    </type>
+    <type name="Magento\Checkout\Controller\Cart\Add">
+        <plugin name="kramkit_product_labels_insights_remove_attribution" type="KramKit\ProductLabelsInsights\Plugin\StripCartAttribution"/>
+    </type>
+</config>
